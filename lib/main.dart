@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'screens/tabs.dart';
 import 'theme/app_theme.dart';
 
 void main() {
-  runApp(const MyMineralsApp());
+  runApp(const ProviderScope(child: MyMineralsApp()));
 }
 
 class MyMineralsApp extends StatelessWidget {

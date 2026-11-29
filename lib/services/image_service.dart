@@ -47,6 +47,8 @@ class ImageService {
   static Future<void> deleteImageSafely(File? image) async {
     try {
       await deleteImage(image);
-    } on FileSystemException {}
+    } on FileSystemException {
+      // Chyba pri odstranovani fotografie
+    }
   }
 }

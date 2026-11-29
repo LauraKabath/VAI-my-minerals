@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'dart:io';
+
 import '../models/mineral_specimen.dart';
 import '../models/mineral_class.dart';
 import '../models/crystal_system.dart';
 import '../providers/specimens_provider.dart';
+import '../widgets/image_input.dart';
 
 class SpecimenFormScreen extends ConsumerStatefulWidget {
   const SpecimenFormScreen({super.key, this.specimen});
@@ -17,6 +20,7 @@ class SpecimenFormScreen extends ConsumerStatefulWidget {
 
 class _SpecimenFormScreenState extends ConsumerState<SpecimenFormScreen> {
   final _formKey = GlobalKey<FormState>();
+  File? _selectedImage;
 
   late final TextEditingController _nameController;
   late final TextEditingController _speciesController;
@@ -37,7 +41,7 @@ class _SpecimenFormScreenState extends ConsumerState<SpecimenFormScreen> {
     super.initState();
 
     final specimen = widget.specimen;
-
+    _selectedImage = specimen?.image;
     _nameController = TextEditingController(text: specimen?.name);
     _speciesController = TextEditingController(text: specimen?.species);
     _varietyController = TextEditingController(text: specimen?.variety);
@@ -95,7 +99,6 @@ class _SpecimenFormScreenState extends ConsumerState<SpecimenFormScreen> {
     return null;
   }
 
-  // Uloženie vzorky do databázy
   Future<void> _saveSpecimen() async {
     if (_isSaving || !_formKey.currentState!.validate()) {
       return;
@@ -111,7 +114,7 @@ class _SpecimenFormScreenState extends ConsumerState<SpecimenFormScreen> {
       species: _optionalText(_speciesController),
       variety: _optionalText(_varietyController),
       mineralClass: _mineralClass,
-      image: widget.specimen?.image,
+      image: _selectedImage,
       formula: _optionalText(_formulaController),
       hardness: _optionalText(_hardnessController),
       color: _optionalText(_colorController),
@@ -189,6 +192,17 @@ class _SpecimenFormScreenState extends ConsumerState<SpecimenFormScreen> {
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
+              _sectionTitle('Specimen photo'),
+              ImageInput(
+                image: _selectedImage,
+                enabled: !_isSaving,
+                onSelectImage: (image) {
+                  setState(() {
+                    _selectedImage = image;
+                  });
+                },
+              ),
+              const SizedBox(height: 16),
               _sectionTitle('Basic information'),
               Text(
                 'Catalog number: '

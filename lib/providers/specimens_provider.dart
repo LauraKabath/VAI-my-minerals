@@ -1,5 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'dart:io';
+
+import '../services/image_service.dart';
 import '../models/mineral_specimen.dart';
 import '../services/specimen_database.dart';
 
@@ -14,29 +17,76 @@ class SpecimensNotifier extends Notifier<List<MineralSpecimen>> {
   }
 
   Future<void> addSpecimen(MineralSpecimen specimen) async {
-    final id = await SpecimenDatabase.insertSpecimen(specimen);
+    File? savedImage;
 
     final data = specimen.toMap();
-    data['id'] = id;
 
-    final newSpecimen = MineralSpecimen.fromMap(data);
+    try {
+      if (specimen.image != null) {
+        savedImage = await ImageService.saveImage(specimen.image!);
+      }
 
-    state = [newSpecimen, ...state];
+      data['image_path'] = savedImage?.path;
+
+      final newSpecimen = MineralSpecimen.fromMap(data);
+
+      final id = await SpecimenDatabase.insertSpecimen(newSpecimen);
+
+      data['id'] = id;
+    } catch (error) {
+      await ImageService.deleteImageSafely(savedImage);
+      rethrow;
+    }
+
+    state = [MineralSpecimen.fromMap(data), ...state];
   }
 
   Future<void> updateSpecimen(MineralSpecimen specimen) async {
-    await SpecimenDatabase.updateSpecimen(specimen);
+    final oldSpecimen = state.firstWhere((item) => item.id == specimen.id);
+
+    final oldImage = oldSpecimen.image;
+
+    final imageChanged = oldImage?.path != specimen.image?.path;
+
+    File? savedImage;
+
+    final data = specimen.toMap();
+
+    late final MineralSpecimen updatedSpecimen;
+
+    try {
+      if (imageChanged && specimen.image != null) {
+        savedImage = await ImageService.saveImage(specimen.image!);
+
+        data['image_path'] = savedImage.path;
+      }
+
+      updatedSpecimen = MineralSpecimen.fromMap(data);
+
+      await SpecimenDatabase.updateSpecimen(updatedSpecimen);
+    } catch (error) {
+      await ImageService.deleteImageSafely(savedImage);
+      rethrow;
+    }
 
     state = [
       for (final item in state)
-        if (item.id == specimen.id) specimen else item,
+        if (item.id == updatedSpecimen.id) updatedSpecimen else item,
     ];
+
+    if (imageChanged) {
+      await ImageService.deleteImageSafely(oldImage);
+    }
   }
 
   Future<void> deleteSpecimen(int id) async {
+    final specimen = state.firstWhere((item) => item.id == id);
+
     await SpecimenDatabase.deleteSpecimen(id);
 
-    state = state.where((specimen) => specimen.id != id).toList();
+    state = state.where((item) => item.id != id).toList();
+
+    await ImageService.deleteImageSafely(specimen.image);
   }
 
   Future<void> toggleFavorite(int id) async {

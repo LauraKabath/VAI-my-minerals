@@ -66,5 +66,9 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>Take photos of mineral specimens.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Select photos of mineral specimens.</string>
 </dict>
 </plist>

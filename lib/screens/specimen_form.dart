@@ -99,6 +99,43 @@ class _SpecimenFormScreenState extends ConsumerState<SpecimenFormScreen> {
     return null;
   }
 
+  String? _formatFormula(String? formula) {
+    if (formula == null || formula.trim().isEmpty) {
+      return null;
+    }
+
+    const subscripts = {
+      '0': '₀',
+      '1': '₁',
+      '2': '₂',
+      '3': '₃',
+      '4': '₄',
+      '5': '₅',
+      '6': '₆',
+      '7': '₇',
+      '8': '₈',
+      '9': '₉',
+    };
+
+    final normalizedFormula = formula.trim().replaceAll(
+      RegExp(r'\s*[.·⋅•∙・]\s*'),
+      '·',
+    );
+
+    return normalizedFormula.replaceAllMapped(RegExp(r'[0-9]+'), (match) {
+      if (match.start == 0 ||
+          '· '.contains(normalizedFormula[match.start - 1])) {
+        return match.group(0)!;
+      }
+
+      return match
+          .group(0)!
+          .split('')
+          .map((digit) => subscripts[digit]!)
+          .join();
+    });
+  }
+
   Future<void> _saveSpecimen() async {
     if (_isSaving || !_formKey.currentState!.validate()) {
       return;
@@ -115,7 +152,7 @@ class _SpecimenFormScreenState extends ConsumerState<SpecimenFormScreen> {
       variety: _optionalText(_varietyController),
       mineralClass: _mineralClass,
       image: _selectedImage,
-      formula: _optionalText(_formulaController),
+      formula: _formatFormula(_optionalText(_formulaController)),
       hardness: _optionalText(_hardnessController),
       color: _optionalText(_colorController),
       crystalSystem: _crystalSystem,
@@ -245,7 +282,7 @@ class _SpecimenFormScreenState extends ConsumerState<SpecimenFormScreen> {
               _textField(
                 _formulaController,
                 'Chemical formula',
-                hint: 'e.g. SiO₂',
+                hint: 'e.g. SiO2',
               ),
               _textField(
                 _hardnessController,

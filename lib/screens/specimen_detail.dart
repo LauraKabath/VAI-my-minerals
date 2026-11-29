@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/mineral_specimen.dart';
 import '../providers/specimens_provider.dart';
 import '../widgets/specimen_image.dart';
+import 'specimen_form.dart';
 
 class SpecimenDetailScreen extends ConsumerWidget {
   const SpecimenDetailScreen({super.key, required this.specimenId});
@@ -40,6 +41,57 @@ class SpecimenDetailScreen extends ConsumerWidget {
     );
   }
 
+  Future<void> _deleteSpecimen(BuildContext context, WidgetRef ref) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('Delete specimen?'),
+          content: const Text(
+            'Are you sure you want to delete this specimen? '
+            'This action cannot be undone.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.of(dialogContext).pop(false);
+              },
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () {
+                Navigator.of(dialogContext).pop(true);
+              },
+              child: const Text('Delete'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (confirmed != true || !context.mounted) {
+      return;
+    }
+
+    try {
+      await ref.read(specimensProvider.notifier).deleteSpecimen(specimenId);
+
+      if (!context.mounted) {
+        return;
+      }
+
+      Navigator.of(context).pop();
+    } catch (error) {
+      if (!context.mounted) {
+        return;
+      }
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Unable to delete specimen')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final specimens = ref.watch(specimensProvider);
@@ -60,6 +112,7 @@ class SpecimenDetailScreen extends ConsumerWidget {
       );
     }
 
+    final currentSpecimen = specimen;
     final colorScheme = Theme.of(context).colorScheme;
 
     return Scaffold(
@@ -74,8 +127,39 @@ class SpecimenDetailScreen extends ConsumerWidget {
                   ? colorScheme.error
                   : colorScheme.primary,
             ),
+            onPressed: () async {
+              try {
+                await ref
+                    .read(specimensProvider.notifier)
+                    .toggleFavorite(specimenId);
+              } catch (error) {
+                if (!context.mounted) {
+                  return;
+                }
+
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Unable to update favorite')),
+                );
+              }
+            },
+          ),
+          IconButton(
+            tooltip: 'Edit specimen',
+            icon: const Icon(Icons.edit_outlined),
             onPressed: () {
-              ref.read(specimensProvider.notifier).toggleFavorite(specimenId);
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (context) =>
+                      SpecimenFormScreen(specimen: currentSpecimen),
+                ),
+              );
+            },
+          ),
+          IconButton(
+            tooltip: 'Delete specimen',
+            icon: const Icon(Icons.delete_outline),
+            onPressed: () {
+              _deleteSpecimen(context, ref);
             },
           ),
         ],

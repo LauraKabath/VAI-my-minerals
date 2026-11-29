@@ -53,10 +53,22 @@ class SpecimenCard extends ConsumerWidget {
                             ? colorScheme.error
                             : colorScheme.primary,
                       ),
-                      onPressed: () {
-                        ref
-                            .read(specimensProvider.notifier)
-                            .toggleFavorite(specimen.id!);
+                      onPressed: () async {
+                        try {
+                          await ref
+                              .read(specimensProvider.notifier)
+                              .toggleFavorite(specimen.id!);
+                        } catch (error) {
+                          if (!context.mounted) {
+                            return;
+                          }
+
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Unable to update favorite'),
+                            ),
+                          );
+                        }
                       },
                     ),
                   ),

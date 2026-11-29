@@ -1,22 +1,50 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../data/dummy_specimens.dart';
 import '../models/mineral_specimen.dart';
+import '../services/specimen_database.dart';
 
 class SpecimensNotifier extends Notifier<List<MineralSpecimen>> {
   @override
   List<MineralSpecimen> build() {
-    return [...dummySpecimens];
+    return [];
   }
 
-  void toggleFavorite(int id) {
+  Future<void> loadSpecimens() async {
+    state = await SpecimenDatabase.getSpecimens();
+  }
+
+  Future<void> addSpecimen(MineralSpecimen specimen) async {
+    final id = await SpecimenDatabase.insertSpecimen(specimen);
+
+    final data = specimen.toMap();
+    data['id'] = id;
+
+    final newSpecimen = MineralSpecimen.fromMap(data);
+
+    state = [newSpecimen, ...state];
+  }
+
+  Future<void> updateSpecimen(MineralSpecimen specimen) async {
+    await SpecimenDatabase.updateSpecimen(specimen);
+
     state = [
-      for (final specimen in state)
-        if (specimen.id == id)
-          specimen.copyWithFavorite(!specimen.isFavorite)
-        else
-          specimen,
+      for (final item in state)
+        if (item.id == specimen.id) specimen else item,
     ];
+  }
+
+  Future<void> deleteSpecimen(int id) async {
+    await SpecimenDatabase.deleteSpecimen(id);
+
+    state = state.where((specimen) => specimen.id != id).toList();
+  }
+
+  Future<void> toggleFavorite(int id) async {
+    final specimen = state.firstWhere((item) => item.id == id);
+
+    final updatedSpecimen = specimen.copyWithFavorite(!specimen.isFavorite);
+
+    await updateSpecimen(updatedSpecimen);
   }
 }
 

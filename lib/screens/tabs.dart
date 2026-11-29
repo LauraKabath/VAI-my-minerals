@@ -1,18 +1,30 @@
 import 'package:flutter/material.dart';
+import 'package:my_minerals/screens/specimen_form.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../providers/specimens_provider.dart';
 import '../theme/app_theme.dart';
 import 'collection.dart';
 import 'favorites.dart';
 
-class TabsScreen extends StatefulWidget {
+class TabsScreen extends ConsumerStatefulWidget {
   const TabsScreen({super.key});
 
   @override
-  State<TabsScreen> createState() => _TabsScreenState();
+  ConsumerState<TabsScreen> createState() => _TabsScreenState();
 }
 
-class _TabsScreenState extends State<TabsScreen> {
+class _TabsScreenState extends ConsumerState<TabsScreen> {
   int _selectedPageIndex = 0;
+  late Future<void> _specimensFuture;
+
+  @override
+  void initState() {
+    super.initState();
+
+    // Načítanie zbierky pri spustení aplikácie
+    _specimensFuture = ref.read(specimensProvider.notifier).loadSpecimens();
+  }
 
   void _selectPage(int index) {
     setState(() {
@@ -52,9 +64,62 @@ class _TabsScreenState extends State<TabsScreen> {
 
     return Scaffold(
       appBar: AppBar(title: activeTitle),
+      body: SafeArea(
+        child: FutureBuilder(
+          future: _specimensFuture,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return const Center(child: CircularProgressIndicator());
+            }
 
-      body: SafeArea(child: activePage),
+            if (snapshot.hasError) {
+              return Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text('Unable to load collection'),
+                    const SizedBox(height: 16),
+                    ElevatedButton(
+                      onPressed: () {
+                        setState(() {
+                          _specimensFuture = ref
+                              .read(specimensProvider.notifier)
+                              .loadSpecimens();
+                        });
+                      },
+                      child: const Text('Try again'),
+                    ),
+                  ],
+                ),
+              );
+            }
 
+            return activePage;
+          },
+        ),
+      ),
+      floatingActionButton: FutureBuilder(
+        future: _specimensFuture,
+        builder: (context, snapshot) {
+          if (_selectedPageIndex != 0 ||
+              snapshot.connectionState != ConnectionState.done ||
+              snapshot.hasError) {
+            return const SizedBox.shrink();
+          }
+
+          return FloatingActionButton(
+            tooltip: 'Add specimen',
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (context) => const SpecimenFormScreen(),
+                ),
+              );
+            },
+            child: const Icon(Icons.add),
+          );
+        },
+      ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _selectedPageIndex,
         onDestinationSelected: _selectPage,
